@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Salami Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- html2pdf Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.3s ease;
+        }
+        .card-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s ease, background-color 0.3s ease;
+        }
+        /* Theme Transitions */
+        .theme-eid { background-color: #f0fdf4 !important; } /* Light Green */
+        .theme-wedding { background-color: #fef2f2 !important; } /* Light Red/Pink */
+
+        @media (max-width: 640px) {
+            .responsive-table tr { display: block; margin-bottom: 0.75rem; border-bottom: 1px solid #e5e7eb; }
+            .responsive-table td { display: flex; justify-content: space-between; padding: 0.5rem 0; }
+            .responsive-table td::before { content: attr(data-label); font-weight: 600; margin-right: 1rem; color: #4b5563; }
+            .responsive-table thead { display: none; }
+        }
+        .amount-option {
+            text-align: center; padding: 0.5rem 0.25rem; border: 2px solid #e5e7eb; border-radius: 0.5rem;
+            cursor: pointer; transition: all 0.2s; font-size: 0.9rem; font-weight: 500;
+            display: flex; justify-content: center; align-items: center;
+        }
+        input[type="radio"]:checked + .amount-option {
+            background-color: #e0e7ff; border-color: #4f46e5; color: #1e3a8a; font-weight: 600;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8 bg-gray-50 text-gray-900">
+
+    <div class="max-w-4xl mx-auto">
+        
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-indigo-700 to-purple-600 text-white p-7 rounded-xl shadow-lg mb-8 flex justify-between items-center">
+            <div>
+                <h1 class="text-3xl font-extrabold tracking-tight">Salami Tracker</h1>
+                <p class="text-sm opacity-90 mt-1 font-light">A Mutual Financial Ledger for Eid</p>
+            </div>
+            <button id="about-button" class="py-2 px-4 bg-white bg-opacity-10 hover:bg-opacity-20 rounded-lg text-sm font-semibold transition shadow-md">About</button>
+        </div>
+
+        <!-- Summary Cards -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-4">
+            <div class="bg-white p-4 rounded-xl card-shadow border-t-4 border-indigo-500">
+                <h2 class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Total Amount</h2>
+                <p id="total-accrued" class="text-3xl font-bold text-indigo-700">0 BDT</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl card-shadow border-t-4 border-green-500">
+                <h2 class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">Tahsin's Share</h2>
+                <p id="tahsin-share" class="text-3xl font-bold text-green-700">0 BDT</p>
+            </div>
+            <div class="bg-white p-4 rounded-xl card-shadow border-t-4 border-pink-500">
+                <h2 class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-1">YET-TO-BE PARTNER'S SHARE</h2>
+                <p id="wife-share" class="text-3xl font-bold text-pink-700">0 BDT</p>
+            </div>
+        </section>
+        
+        <!-- Action Buttons -->
+        <div class="flex justify-end items-center gap-3 mb-10">
+            <a href="https://drive.google.com/drive/folders/1gl1YlmwaH3u_KVuHWeJf0fwfxKKudjaq" target="_blank" class="p-2.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition shadow-lg flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+            </a>
+
+            <button id="clear-settlement-button" class="py-2 px-6 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-lg hover:from-indigo-700 hover:to-purple-700 transition shadow-lg text-sm flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 inline-block mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                </svg>
+                Clear Settlement
+            </button>
+        </div>
+
+        <!-- 2. Transaction Input Form -->
+        <section id="input-section" class="bg-white p-6 sm:p-8 rounded-xl card-shadow mb-10 border border-gray-100">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Add New Entry</h2>
+            <form id="salamis-form" class="space-y-4">
+                <div id="gift-type-group-wrapper">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Gift Type</label>
+                    <div class="grid grid-cols-3 gap-2" id="gift-type-selection">
+                        <input type="radio" id="gift-type-eid" name="gift-type-selection" value="Eid Gift" class="hidden peer" required>
+                        <label for="gift-type-eid" class="amount-option">Eid Gift</label>
+                        <input type="radio" id="gift-type-wedding" name="gift-type-selection" value="Wedding Gift" class="hidden peer">
+                        <label for="gift-type-wedding" class="amount-option">Wedding Gift</label>
+                        <input type="radio" id="gift-type-other" name="gift-type-selection" value="Other" class="hidden peer">
+                        <label for="gift-type-other" class="amount-option">Other</label>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="transaction-date" class="block text-sm font-medium text-gray-700">Date</label>
+                    <input type="date" id="transaction-date" required class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border">
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div id="eid-type-group" class="col-span-full sm:col-span-1 hidden">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Eid Type</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="radio" id="eid-fitr" name="eid-type-selection" value="Eid-ul-Fitr" class="hidden peer">
+                            <label for="eid-fitr" class="amount-option">Eid-ul-Fitr</label>
+                            <input type="radio" id="eid-azha" name="eid-type-selection" value="Eid-ul-Adha" class="hidden peer">
+                            <label for="eid-azha" class="amount-option">Eid-ul-Adha</label>
+                        </div>
+                    </div>
+                    <div id="gift-description-group" class="col-span-full hidden">
+                        <label for="gift-description" class="block text-sm font-medium text-gray-700">Gift Description</label>
+                        <input type="text" id="gift-description" placeholder="e.g., Anniversary Gift" class="mt-1 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Amount Per Person</label>
+                    <div class="grid grid-cols-3 sm:grid-cols-7 gap-2" id="amount-selection-grid"></div>
+                    <div class="mt-3">
+                        <input type="radio" id="amount-other-radio" name="amount-selection" value="other" class="hidden peer">
+                        <label for="amount-other-radio" class="amount-option block mt-1">
+                            <span class="font-semibold mr-2">Other Amount (Manual Entry)</span>
+                        </label>
+                        <input type="number" id="other-amount-input" placeholder="Enter Manually" min="1" class="mt-2 block w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 p-3 border" disabled>
+                    </div>
+                </div>
+
+                <div id="error-message" class="text-sm text-red-600 bg-red-50 p-3 rounded hidden"></div>
+                <button type="submit" class="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold rounded-lg hover:from-indigo-700 hover:to-purple-700 transition shadow-md">Add Transaction</button>
+            </form>
+        </section>
+
+        <!-- 3. Transaction History -->
+        <section id="history-section" class="bg-white p-6 sm:p-8 rounded-xl card-shadow border border-gray-100 mb-6">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold text-gray-800">Transaction History</h2>
+                <!-- PDF Export Button -->
+                <button id="download-pdf-button" class="py-1.5 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg hover:from-indigo-700 hover:to-purple-700 transition shadow-md flex items-center justify-center" title="Export History as PDF">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    <span class="text-xs font-semibold">Save PDF</span>
+                </button>
+            </div>
+            
+            <div id="history-container" class="overflow-x-auto">
+                <table id="history-table" class="min-w-full divide-y divide-gray-200 responsive-table">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Gift Type / Detail</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Amount Per Person</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history-body" class="bg-white divide-y divide-gray-200"></tbody>
+                </table>
+                <p id="no-history-message" class="text-center text-gray-500 py-8 hidden">No transactions recorded yet.</p>
+            </div>
+        </section>
+
+        <!-- Footer Text -->
+        <div class="text-center pb-8">
+            <p class="text-[10px] text-gray-400 uppercase tracking-widest font-medium">Launched on February 01, 2026 (Primarily; Ln 174) </p>
+        </div>
+
+    </div>
+    
+    <!-- Modals -->
+    <div id="about-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 sm:p-8 rounded-xl max-w-lg w-full m-4 card-shadow max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-6">
+                <h2 class="text-2xl font-bold text-indigo-700">About Salami Tracker</h2>
+                <button id="close-modal" class="text-gray-400 hover:text-gray-700 text-2xl font-bold">&times;</button>
+            </div>
+            <div class="text-gray-600 space-y-6 text-sm leading-relaxed">
+                <p>
+                    The Salami Tracker is a dedicated personal website created to document and manage a very special promise. This journey began when Tamzid made a heartfelt commitment to give Salami (festive gifts) to both Tahsin and his future wife. Currently, as the wedding has not yet taken place, the website serves as a simple and transparent way to count and track these gifts. Every entry added now is a record of the kindness and joy shared between friends.
+                </p>
+
+                <p>
+                    However, the rules of this tracker will change on Tahsin’s wedding day. At that moment, the total amount saved on this website will officially turn into a formal debt for Tamzid. The agreement is that Tamzid should ideally pay the full amount on the wedding day to clear the record.
+                </p>
+
+                <p>
+                    If Tamzid is unable to pay the full amount on the wedding day, the debt will remain active. In this situation, a new rule applies: Tamzid must continue to add more Salami gifts to this website during every upcoming Eid festival. This process will continue until the entire balance is finally paid in full. This website was created to ensure absolute clarity and honesty, so that both Tahsin and Tamzid always have a clear and undisputed record of the money promised, the debt owed, and the gifts yet to come.
+                </p>
+
+                <!-- Quran Quote -->
+                <div class="bg-indigo-50 p-4 rounded-lg border-l-4 border-indigo-400">
+                    <p class="italic text-indigo-900 font-medium mb-1">
+                        "And to fulfill all covenants, as promises will be questioned on Judgment Day"
+                    </p>
+                    <p class="text-xs text-indigo-600 mb-2">— Al-Quran [17:34]</p>
+                    <p class="text-xs text-gray-500 border-t border-indigo-200 pt-1">
+                        অনুবাদ: "আর অঙ্গীকার পূর্ণ কর, নিশ্চয় অঙ্গীকার সম্পর্কে জিজ্ঞাসাবাদ করা হবে"
+                    </p>
+                </div>
+
+                <!-- Hadith Quote -->
+                <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-400">
+                    <p class="italic text-green-900 font-medium mb-1">
+                        "O you who have believed, fulfill [all] contracts."
+                    </p>
+                    <p class="text-xs text-green-600 mb-2">— Al-Quran [5:1]</p>
+                    <p class="text-xs text-gray-500 border-t border-green-200 pt-1">
+                        অনুবাদ: "হে মুমিনগণ, তোমরা অঙ্গীকারসমূহ পূর্ণ কর।"
+                    </p>
+                </div>
+
+                <p class="text-xs text-gray-400 border-t pt-4">
+                    * All data is stored locally in your browser for privacy. No personal information is transmitted online.
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Settlement Clearance Modal -->
+    <div id="clearance-modal" class="fixed inset-0 bg-gray-900 bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 sm:p-8 rounded-xl max-w-md w-full m-4 card-shadow">
+            <div class="flex justify-between items-start mb-4">
+                <h2 class="text-2xl font-bold text-gray-800">Settlement Portal</h2>
+                <button id="close-clearance-modal" class="text-gray-400 hover:text-gray-700 text-xl font-bold">&times;</button>
+            </div>
+            <div id="password-step">
+                <div class="bg-indigo-50 border-l-4 border-indigo-500 p-4 mb-6">
+                    <p class="text-sm text-indigo-800 italic font-medium">"This feature is exclusively reserved for Tahsin's wife. Unauthorized access is strictly restricted."</p>
+                </div>
+                <p id="password-prompt" class="text-gray-600 mb-3 font-semibold text-sm">Authentication Stage 1/3:</p>
+                <form id="password-form" class="space-y-4">
+                    <input type="password" id="password-input" placeholder="Credential required" required class="mt-1 block w-full rounded-lg border-gray-300 p-3 border">
+                    <div id="password-error" class="text-sm text-red-600 hidden">Access Denied.</div>
+                    <button type="submit" class="w-full py-2 px-4 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700">Authenticate</button>
+                </form>
+            </div>
+            <div id="clearance-form-step" class="hidden">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">Finalize Settlement</h3>
+                <form id="clearance-form" class="space-y-4">
+                    <input type="date" id="clearing-date" required class="w-full rounded-lg border-gray-300 p-3 border">
+                    <div class="grid grid-cols-2 gap-2 mb-3">
+                        <input type="radio" id="settle-total-radio" name="settle-type" value="total" class="hidden peer" checked>
+                        <label for="settle-total-radio" class="amount-option">Clear Total</label>
+                        <input type="radio" id="settle-custom-radio" name="settle-type" value="custom" class="hidden peer">
+                        <label for="settle-custom-radio" class="amount-option">Custom</label>
+                    </div>
+                    <div id="custom-settle-container" class="hidden">
+                        <input type="number" id="paid-amount" placeholder="Paid amount" class="w-full rounded-lg border-gray-300 p-3 border">
+                    </div>
+                    <p id="max-paid-info" class="text-xs text-gray-500">Balance: <span id="max-paid-value" class="font-bold">0 BDT</span></p>
+                    <textarea id="clearing-note" rows="2" placeholder="Note..." required class="w-full rounded-lg border-gray-300 p-3 border"></textarea>
+                    <button type="submit" class="w-full py-2 px-4 bg-indigo-600 text-white font-semibold rounded-lg hover:bg-indigo-700">Confirm Settlement</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let state = { totalAccrued: 0, tahsinShare: 0, wifeShare: 0, transactions: [] };
+        const LOCAL_STORAGE_KEY = 'salamisTrackerData';
+        const EID_AMOUNTS = [50, 100, 500, 1000, 2000, 5000, 10000];
+        const WEDDING_AMOUNTS = [250, 500, 1000, 2000, 5000, 10000]; 
+        const WIFE_PASSWORDS = ["uyt6ygvb", "skdj9387", "87hytfkl"]; 
+        let currentPasswordStep = 0;
+
+        // Core Functions
+        function loadState() {
+            const storedData = localStorage.getItem(LOCAL_STORAGE_KEY);
+            if (storedData) {
+                const data = JSON.parse(storedData);
+                state.transactions = data.transactions || [];
+                state.totalAccrued = state.transactions.reduce((sum, t) => sum + t.totalAmount, 0);
+                state.tahsinShare = state.transactions.reduce((sum, t) => sum + t.amountPerPerson, 0);
+                state.wifeShare = state.tahsinShare;
+            }
+        }
+
+        function saveState() { localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state)); }
+
+        function formatBDT(amount) { return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'BDT', minimumFractionDigits: 0 }).format(Math.max(0, amount)); }
+
+        function renderSummary() {
+            document.getElementById('total-accrued').textContent = formatBDT(state.totalAccrued);
+            document.getElementById('tahsin-share').textContent = formatBDT(state.tahsinShare);
+            document.getElementById('wife-share').textContent = formatBDT(state.wifeShare);
+            document.getElementById('max-paid-value').textContent = formatBDT(state.totalAccrued);
+        }
+
+        function renderHistory() {
+            const sorted = [...state.transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const body = document.getElementById('history-body');
+            body.innerHTML = '';
+            document.getElementById('no-history-message').classList.toggle('hidden', sorted.length > 0);
+
+            sorted.forEach(t => {
+                const isClearance = t.totalAmount < 0;
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-50';
+                row.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium" data-label="Date">${t.date}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" data-label="Detail">
+                        <span class="font-semibold text-gray-800">${t.giftType}</span><br>
+                        <span class="text-xs">${t.giftDescription}</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm" data-label="Amount/Person">${formatBDT(Math.abs(t.amountPerPerson))}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm ${isClearance ? 'text-red-600 font-bold' : 'text-indigo-700 font-semibold'}" data-label="Total">${isClearance ? '-' : ''}${formatBDT(Math.abs(t.totalAmount))}</td>
+                `;
+                body.appendChild(row);
+            });
+        }
+
+        function updateUI() { renderSummary(); renderHistory(); saveState(); }
+
+        function renderAmountOptions(amounts) {
+            const grid = document.getElementById('amount-selection-grid');
+            grid.innerHTML = amounts.map(amt => `
+                <input type="radio" id="amount-${amt}" name="amount-selection" value="${amt}" class="hidden peer">
+                <label for="amount-${amt}" class="amount-option">${amt}</label>
+            `).join('');
+            document.querySelectorAll('input[name="amount-selection"]').forEach(r => r.addEventListener('change', () => {
+                const isOther = document.getElementById('amount-other-radio').checked;
+                const input = document.getElementById('other-amount-input');
+                input.disabled = !isOther;
+                if(isOther) input.focus();
+            }));
+        }
+
+        // Festive Theme Logic
+        document.getElementById('gift-type-selection').addEventListener('change', () => {
+            const type = document.querySelector('input[name="gift-type-selection"]:checked').value;
+            const inputCard = document.getElementById('input-section');
+            
+            inputCard.classList.remove('theme-eid', 'theme-wedding');
+            if (type === 'Eid Gift') inputCard.classList.add('theme-eid');
+            else if (type === 'Wedding Gift') inputCard.classList.add('theme-wedding');
+
+            const amounts = type === 'Wedding Gift' ? WEDDING_AMOUNTS : EID_AMOUNTS;
+            renderAmountOptions(amounts);
+            document.getElementById('eid-type-group').classList.toggle('hidden', type !== 'Eid Gift');
+            document.getElementById('gift-description-group').classList.toggle('hidden', type !== 'Other');
+            document.getElementById('amount-1000')?.click();
+        });
+
+        // Form Submit
+        document.getElementById('salamis-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const date = document.getElementById('transaction-date').value;
+            const giftType = document.querySelector('input[name="gift-type-selection"]:checked').value;
+            const selAmt = document.querySelector('input[name="amount-selection"]:checked').value;
+            const otherInput = document.getElementById('other-amount-input');
+            let baseAmt = selAmt === 'other' ? parseInt(otherInput.value) : parseInt(selAmt);
+
+            if (selAmt === 'other' && (isNaN(baseAmt) || baseAmt < 1)) {
+                alert("Please enter a valid amount"); return;
+            }
+
+            let desc = '', perPerson = 0, total = 0;
+            if (giftType === 'Eid Gift') {
+                const eid = document.querySelector('input[name="eid-type-selection"]:checked')?.value || "Eid";
+                desc = `Eid Gift (${eid})`; perPerson = baseAmt; total = baseAmt * 2;
+            } else if (giftType === 'Wedding Gift') {
+                desc = 'Wedding Gift'; total = baseAmt; perPerson = total / 2;
+            } else {
+                desc = document.getElementById('gift-description').value || "Gift"; perPerson = baseAmt; total = baseAmt * 2;
+            }
+
+            state.transactions.push({ id: Date.now(), date, giftType, giftDescription: desc, amountPerPerson: perPerson, totalAmount: total });
+            state.totalAccrued += total; state.tahsinShare += perPerson; state.wifeShare += perPerson;
+            
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            
+            updateUI();
+            document.getElementById('salamis-form').reset();
+            document.getElementById('gift-type-eid').click();
+        });
+
+        // PDF Export Logic
+        document.getElementById('download-pdf-button').onclick = () => {
+            const element = document.getElementById('history-section');
+            const opt = {
+                margin: 0.5,
+                filename: `Salami_Ledger_${new Date().toISOString().split('T')[0]}.pdf`,
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2, useCORS: true },
+                jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+            };
+            html2pdf().set(opt).from(element).save();
+        };
+
+        // Settlement Logic (Passwords)
+        document.getElementById('clear-settlement-button').onclick = () => {
+            currentPasswordStep = 0;
+            document.getElementById('password-step').classList.remove('hidden');
+            document.getElementById('clearance-form-step').classList.add('hidden');
+            document.getElementById('password-prompt').textContent = `Authentication Stage 1/3:`;
+            document.getElementById('clearance-modal').classList.remove('hidden');
+        };
+
+        document.getElementById('password-form').onsubmit = (e) => {
+            e.preventDefault();
+            const input = document.getElementById('password-input');
+            if (input.value === WIFE_PASSWORDS[currentPasswordStep]) {
+                currentPasswordStep++; input.value = '';
+                if (currentPasswordStep === 3) {
+                    document.getElementById('password-step').classList.add('hidden');
+                    document.getElementById('clearance-form-step').classList.remove('hidden');
+                } else {
+                    document.getElementById('password-prompt').textContent = `Authentication Stage ${currentPasswordStep+1}/3:`;
+                }
+                document.getElementById('password-error').classList.add('hidden');
+            } else {
+                document.getElementById('password-error').classList.remove('hidden');
+            }
+        };
+
+        document.getElementById('clearance-form').onsubmit = (e) => {
+            e.preventDefault();
+            const type = document.querySelector('input[name="settle-type"]:checked').value;
+            let amt = type === 'total' ? state.totalAccrued : parseInt(document.getElementById('paid-amount').value);
+            
+            if (amt > 0 && amt <= state.totalAccrued) {
+                const negTotal = -amt, negShare = -(amt/2);
+                state.transactions.push({ 
+                    id: Date.now(), 
+                    date: document.getElementById('clearing-date').value, 
+                    giftType: 'Settlement Clearance', 
+                    giftDescription: document.getElementById('clearing-note').value, 
+                    amountPerPerson: negShare, totalAmount: negTotal 
+                });
+                state.totalAccrued += negTotal; state.tahsinShare += negShare; state.wifeShare += negShare;
+                updateUI();
+                document.getElementById('clearance-modal').classList.add('hidden');
+            }
+        };
+
+        document.querySelectorAll('input[name="settle-type"]').forEach(r => r.onchange = (e) => {
+            document.getElementById('custom-settle-container').classList.toggle('hidden', e.target.value !== 'custom');
+        });
+
+        window.onload = () => {
+            document.getElementById('transaction-date').valueAsDate = new Date();
+            loadState(); updateUI(); document.getElementById('gift-type-eid').click();
+        };
+
+        document.getElementById('close-modal').onclick = () => document.getElementById('about-modal').classList.add('hidden');
+        document.getElementById('about-button').onclick = () => document.getElementById('about-modal').classList.remove('hidden');
+        document.getElementById('close-clearance-modal').onclick = () => document.getElementById('clearance-modal').classList.add('hidden');
+    </script>
+</body>
+</html>
